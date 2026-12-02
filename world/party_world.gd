@@ -178,7 +178,7 @@ func show_minigame(game: String) -> void:
 				_add_actor(player, "rocket", 0.62)
 		"flamingo_fiasco":
 			Toys.box(_content, Vector3(17, 0.25, 11), Vector3(0, -0.2, 0), Color("8fba8c"))
-			Toys.box(_content, Vector3(5, 0.04, 2.7), Vector3(0, -0.04, 0), Color("66b3bf"))
+			_lagoon(Vector3(5, 0.04, 2.7), Vector3(0, -0.04, 0))
 			_scenery()
 			for player in 4:
 				_add_actor(player, "crew", 0.8)
@@ -381,8 +381,15 @@ func _tile_position(index: int) -> Vector3:
 	return Vector3(-5.95, 0, 2.55 - (index - 20) * 1.7)
 
 
+func _lagoon(dimensions: Vector3, at: Vector3) -> void:
+	var sea := Toys.box(_content, dimensions, at, Color("65b6c1"))
+	var print_material := ShaderMaterial.new()
+	print_material.shader = preload("res://games/florida_men/world/lagoon.gdshader")
+	sea.material_override = print_material
+
+
 func _build_board() -> void:
-	Toys.box(_content, Vector3(20, 0.25, 17), Vector3(0, -0.6, 0), Color("65b6c1"))
+	_lagoon(Vector3(20, 0.25, 17), Vector3(0, -0.6, 0))
 	Toys.box(_content, Vector3(15, 0.45, 12), Vector3(0, -0.3, 0), Color("d7c698"))
 	Toys.box(_content, Vector3(9.8, 0.18, 6), Vector3(0, -0.03, 0), Color("8db58a"))
 	for index in 24:
@@ -400,6 +407,8 @@ func _build_board() -> void:
 	flamingo.position = Vector3(2.2, 0.1, -0.4)
 	_content.add_child(flamingo)
 	Toys.chair(_content, Vector3(0.7, 0.1, 1.1))
+	Toys.parasol(_content, Vector3(-0.13, 0.08, 1.65))
+	Toys.lifeguard_hut(_content, Vector3(-8.30, -0.48, 1.44))
 	for pos in [Vector3(-3.7, 0, -2.0), Vector3(3.8, 0, -2.0),
 			Vector3(-3.7, 0, 2.0), Vector3(3.8, 0, 2.0)]:
 		Toys.palm(_content, pos, 0.85)

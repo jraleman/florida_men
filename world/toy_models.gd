@@ -2,6 +2,10 @@ extends RefCounted
 
 ## Original low-poly toy geometry, reused by play, setup, shop, gallery and shares.
 
+const Detail = preload("res://scripts/miniature_detail.gd")
+const BONE := Color("fff0cb")
+const INK := Color("263c43")
+
 static var _materials: Dictionary = {}
 
 
@@ -102,50 +106,126 @@ static func crew(color: Color, hat: String, character: int) -> Node3D:
 	root.name = "HolidayGuest"
 	var skin: Color = [Color("e1ac80"), Color("a87050"), Color("edc49a"), Color("c48c64")][character % 4]
 	var hair: Color = [Color("79472d"), Color("302f34"), Color("c8944f"), Color("574d47")][character % 4]
+	var look := character % 4
+	var detail := Detail.new()
 	ball(root, Vector3(0.53, 0.62, 0.38), Vector3(0, 0.69, 0), color)
 	box(root, Vector3(0.46, 0.18, 0.32), Vector3(0, 0.38, 0), Color("314c62"))
 	for side in [-1.0, 1.0]:
 		cylinder(root, 0.085, 0.28, Vector3(side * 0.13, 0.2, 0), skin)
 		box(root, Vector3(0.18, 0.1, 0.3), Vector3(side * 0.13, 0.06, -0.04), Color("f3dfa5"))
 		box(root, Vector3(0.185, 0.025, 0.31), Vector3(side * 0.13, 0.025, -0.04), Color("58666b"))
-		cylinder(root, 0.075, 0.35, Vector3(side * 0.30, 0.64, 0), skin).rotation.z = side * 0.16
 		ball(root, Vector3(0.21, 0.23, 0.30), Vector3(side * 0.25, 0.83, 0), color)
-		ball(root, Vector3(0.16, 0.17, 0.16), Vector3(side * 0.33, 0.47, 0), skin)
+		var shoulder := Vector3(side * 0.276, 0.80, 0)
+		var elbow := Vector3(side * 0.32, 0.64, 0.012)
+		var hand := Vector3(side * 0.32, 0.49, -0.068)
+		if (look == 1 and side < 0) or (look == 2 and side > 0):
+			elbow = Vector3(side * 0.425, 0.86, -0.015)
+			hand = Vector3(side * 0.47, 1.051, -0.073)
+		elif look == 3 or (look == 0 and side > 0):
+			elbow.x += side * 0.084
+			hand = Vector3(side * 0.235, 0.64, -0.149)
+		detail.rod(shoulder, elbow, 0.067, skin)
+		detail.oval(elbow, Vector3.ONE * 0.137, skin)
+		detail.rod(elbow, hand, 0.063, skin)
+		detail.oval(hand, Vector3(0.135, 0.160, 0.125), skin)
+		detail.oval(hand + Vector3(-side * 0.045, 0.015, -0.047), Vector3(0.068, 0.093, 0.063), skin)
+		detail.oval(Vector3(side * 0.13, 0.29, 0), Vector3(0.19, 0.16, 0.24), INK)
+		detail.rod(Vector3(side * 0.13, 0.10, 0), Vector3(side * 0.13, 0.17, 0), 0.087, BONE)
 	ball(root, Vector3(0.51, 0.51, 0.47), Vector3(0, 1.16, 0), skin)
 	ball(root, Vector3(0.51, 0.2, 0.47), Vector3(0, 1.35, 0.03), hair)
 	for side in [-1.0, 1.0]:
-		ball(root, Vector3(0.085, 0.11, 0.06), Vector3(side * 0.105, 1.19, -0.22), Color("23383f"))
-		ball(root, Vector3(0.024, 0.03, 0.018),
-			Vector3(side * 0.105 + 0.012, 1.215, -0.25), Color("fff3d4"))
+		detail.oval(Vector3(side * 0.10, 1.196, -0.205), Vector3(0.132, 0.131, 0.067), BONE)
+		var gaze := -0.014 if look == 3 else (0.014 if look == 1 else 0.0)
+		detail.oval(Vector3(side * 0.096 + gaze, 1.191, -0.237),
+			Vector3(0.077, 0.081 if look == 3 else 0.096, 0.035), INK)
+		detail.oval(Vector3(side * 0.096 + gaze + 0.009, 1.214, -0.253), Vector3.ONE * 0.026, Color.WHITE)
 		ball(root, Vector3(0.10, 0.14, 0.10), Vector3(side * 0.25, 1.15, 0), skin)
 		var collar := box(root, Vector3(0.08, 0.09, 0.03),
 			Vector3(side * 0.055, 0.92, -0.13), color.lightened(0.3))
 		collar.rotation.z = side * 0.35
+		var lift := 0.024 if (look == 3 and side < 0.0) or look == 2 else 0.0
+		detail.oval(Vector3(side * 0.105, 1.265 + lift, -0.207), Vector3(0.136, 0.039, 0.048),
+			hair, Vector3(0, 0, side * (-0.36 if look == 1 else 0.26)))
+		detail.oval(Vector3(side * 0.159, 1.131, -0.182), Vector3(0.092, 0.041, 0.044),
+			skin.lerp(Color("c97469"), 0.43), Vector3(0, -side * 0.72, side * 0.15))
+	# Distinct hair molds still fit underneath every interchangeable hat.
+	match character % 4:
+		0:
+			detail.oval(Vector3(0.085, 1.31, -0.16), Vector3(0.28, 0.11, 0.16),
+				hair, Vector3(0, 0, -0.22))
+		1:
+			for curl in 5:
+				var angle := curl * PI / 4
+				detail.oval(Vector3(cos(angle) * 0.192, 1.315, -sin(angle) * 0.169),
+					Vector3(0.16, 0.15, 0.16), hair)
+		2:
+			detail.oval(Vector3(0, 1.14, 0.191), Vector3(0.28, 0.30, 0.20), hair)
+		3:
+			for side: float in [-1.0, 1.0]:
+				detail.oval(Vector3(side * 0.057, 1.082, -0.221), Vector3(0.13, 0.044, 0.045),
+					hair, Vector3(0, 0, -side * 0.20))
+	if look == 2:
+		detail.oval(Vector3(-0.012, 1.067, -0.227), Vector3(0.093, 0.101, 0.039), Color("75444b"))
+	else:
+		detail.grin(Vector3(0, 1.054, -0.222), Vector3.RIGHT * (0.102 if look == 3 else 0.126),
+			Vector3.UP * (0.041 if look == 3 else 0.084), Vector3.FORWARD * 0.028,
+			0.33 if look == 3 else -0.12, BONE)
+	# One two-tone hibiscus stamped on the pocket instead of a noisy all-over print.
+	for petal in 5:
+		var angle := petal * TAU / 5.0
+		detail.oval(Vector3(0.126 + sin(angle) * 0.029, 0.77 + cos(angle) * 0.029, -0.161),
+			Vector3(0.038, 0.056, 0.022), BONE, Vector3(0, 0, -angle))
+	detail.oval(Vector3(0.126, 0.77, -0.177), Vector3(0.035, 0.035, 0.02), Color("ee9157"))
+	detail.attach(root, "HairAndPocketPrint")
 	ball(root, Vector3(0.08, 0.09, 0.08), Vector3(0, 1.12, -0.25), skin.lightened(0.06))
-	box(root, Vector3(0.13, 0.027, 0.025), Vector3(0, 1.035, -0.215), Color("8c563e"))
 	for y in [0.72, 0.84]:
 		ball(root, Vector3(0.025, 0.025, 0.018), Vector3(0, y, -0.185), Color("fff3d4"))
 	_hat(root, hat, color)
+	Detail.ink_figure(root)
 	return root
 
 
 static func gator() -> Node3D:
 	var root := Node3D.new()
 	root.name = "ToyGator"
-	ball(root, Vector3(0.8, 0.5, 1.6), Vector3(0, 0.35, 0), Color("6caa64"))
-	box(root, Vector3(0.62, 0.22, 0.8), Vector3(0, 0.28, -0.9), Color("81b76b"))
-	box(root, Vector3(0.61, 0.055, 0.72), Vector3(0, 0.2, -0.94), Color("30594c"))
+	var detail := Detail.new()
+	ball(root, Vector3(0.85, 0.55, 1.6), Vector3(0, 0.35, 0), Color("50aa6a"))
+	detail.oval(Vector3(0, 0.22, -0.90), Vector3(0.62, 0.21, 0.91), Color("d1cc8c"))
+	detail.oval(Vector3(0, 0.272, -0.92), Vector3(0.654, 0.15, 0.90), Color("573948"))
+	detail.oval(Vector3(0, 0.379, -0.88), Vector3(0.70, 0.245, 0.97), Color("74c565"))
+	detail.oval(Vector3(0, 0.432, -0.57), Vector3(0.72, 0.365, 0.59), Color("58ab67"))
 	for side in [-1.0, 1.0]:
-		ball(root, Vector3(0.23, 0.22, 0.24), Vector3(side * 0.23, 0.59, -0.62), Color("fff3d4"))
-		ball(root, Vector3(0.09, 0.12, 0.08), Vector3(side * 0.23, 0.6, -0.735), Color("203e42"))
+		ball(root, Vector3(0.27, 0.31, 0.26), Vector3(side * 0.226, 0.618, -0.627), BONE)
+		detail.oval(Vector3(side * 0.245, 0.625, -0.716), Vector3(0.184, 0.211, 0.102),
+			Color("bf9b47"))
+		detail.oval(Vector3(side * 0.25, 0.621, -0.735), Vector3(0.122, 0.186, 0.09), INK)
+		detail.oval(Vector3(side * 0.25 - 0.013, 0.661, -0.773), Vector3.ONE * 0.044, BONE)
 		for z in [-0.5, 0.5]:
-			box(root, Vector3(0.35, 0.13, 0.26), Vector3(side * 0.47, 0.13, z), Color("4a8f5c"))
-		for z in [-0.8, -1.0, -1.2]:
-			box(root, Vector3(0.06, 0.07, 0.07), Vector3(side * 0.26, 0.22, z), Color("fff3d4"))
-	var tail := cylinder(root, 0.25, 1.0, Vector3(0, 0.24, 1.05), Color("4a8f5c"), 0.02)
-	tail.rotation.x = PI * 0.5
+			detail.oval(Vector3(side * 0.36, 0.21, z), Vector3(0.35, 0.25, 0.27), Color("4a8f5c"))
+			for toe in [-1, 0, 1]:
+				detail.oval(Vector3(side * (0.48 + toe * 0.072), 0.11, z - 0.08),
+					Vector3(0.095, 0.105, 0.29), Color("669c61"), Vector3(0, -toe * side * 0.22, 0))
+		detail.oval(Vector3(side * 0.14, 0.468, -1.20), Vector3(0.095, 0.035, 0.08), Color("315649"))
+		detail.oval(Vector3(side * 0.23, 0.727 + 0.024 * side, -0.638), Vector3(0.33, 0.112, 0.26),
+			Color("339264"), Vector3(0.09, 0, side * 0.34))
+		for scale_index in 3:
+			detail.oval(Vector3(side * (0.237 + scale_index * 0.031), 0.451, -1.09 + scale_index * 0.107),
+				Vector3(0.067, 0.025, 0.099), Color("528c59"))
+		var widths: Array[float] = [0.31, 0.326, 0.29, 0.237]
+		for tooth in widths.size():
+			var fang := cylinder(root, 0.005, 0.123 if tooth % 2 == 0 else 0.085,
+				Vector3(side * widths[tooth], 0.278, -0.76 - tooth * 0.135), BONE, 0.043)
+			fang.rotation.z = side * 0.15
+	detail.tube([Vector3(0, 0.33, 0.49), Vector3(0.015, 0.32, 0.69), Vector3(0.08, 0.28, 0.93),
+		Vector3(0.21, 0.28, 1.13), Vector3(0.41, 0.33, 1.28), Vector3(0.52, 0.43, 1.33)],
+		[0.27, 0.233, 0.181, 0.118, 0.064, 0.006], Color("4a9a63"))
 	for z in [-0.3, 0.0, 0.3, 0.6]:
 		cylinder(root, 0.11, 0.18, Vector3(0, 0.61, z), Color("3c7855"), 0.0)
+		for side in [-1, 1]:
+			detail.oval(Vector3(side * 0.205, 0.52 - absf(z) * 0.055, z),
+				Vector3(0.14, 0.10, 0.25), Color("85b36b"))
+	detail.attach(root, "SculptedJawFeetAndScutes")
+	Detail.ink_figure(root)
 	return root
 
 
@@ -188,34 +268,71 @@ static func flamingo() -> Node3D:
 	var root := Node3D.new()
 	root.name = "ToyFlamingo"
 	var pink := Color("ef8fac")
-	for x in [-0.11, 0.11]:
-		cylinder(root, 0.035, 0.9, Vector3(x, 0.5, 0), Color("c96b86"))
-		box(root, Vector3(0.08, 0.035, 0.27), Vector3(x, 0.04, -0.08), Color("dc7b92"))
+	var detail := Detail.new()
+	# One planted webbed foot and one folded hock, even in the parked gallery pose.
+	var leg := Color("c96b86")
+	for side: float in [-1.0, 1.0]:
+		var foot := Vector3(side * 0.11, 0.038, 0.018) if side < 0 else Vector3(0.13, 0.62, 0.29)
+		var hock := Vector3(side * 0.11, 0.56, 0.02) if side < 0 else Vector3(0.15, 0.47, -0.16)
+		detail.tube([Vector3(side * 0.11, 1.00, 0), hock, foot],
+			[0.037, 0.031, 0.024], leg)
+		for toe in [-1, 0, 1]:
+			detail.tube([foot, foot + Vector3(toe * 0.049, -0.009, -0.084),
+				foot + Vector3(toe * 0.063, -0.012, -0.145)], [0.026, 0.022, 0.006], leg)
 	ball(root, Vector3(0.6, 0.5, 0.85), Vector3(0, 1.1, 0.07), pink)
-	beam(root, Vector3(0, 1.1, -0.2), Vector3(0, 1.7, -0.4), 0.08, pink)
-	beam(root, Vector3(0, 1.7, -0.4), Vector3(0, 1.85, -0.15), 0.085, pink)
-	ball(root, Vector3(0.27, 0.28, 0.31), Vector3(0, 1.86, -0.23), pink)
-	box(root, Vector3(0.14, 0.12, 0.3), Vector3(0, 1.79, -0.46), Color("efd8a5"))
-	box(root, Vector3(0.14, 0.13, 0.13), Vector3(0, 1.73, -0.6), Color("263c43"))
+	detail.tube([Vector3(0, 1.11, -0.13), Vector3(0, 1.22, -0.27), Vector3(0, 1.35, -0.40),
+		Vector3(0, 1.49, -0.44), Vector3(0, 1.61, -0.40), Vector3(0, 1.72, -0.28),
+		Vector3(0, 1.80, -0.20), Vector3(0, 1.86, -0.23)],
+		[0.142, 0.116, 0.093, 0.077, 0.071, 0.067, 0.071, 0.083], pink)
+	ball(root, Vector3(0.29, 0.28, 0.32), Vector3(0, 1.86, -0.23), pink)
+	detail.tube([Vector3(0, 1.835, -0.31), Vector3(0, 1.836, -0.414),
+		Vector3(0, 1.80, -0.484)], [0.087, 0.092, 0.078], Color("ffe3ae"))
+	detail.tube([Vector3(0, 1.805, -0.476), Vector3(0, 1.754, -0.521),
+		Vector3(0, 1.67, -0.547), Vector3(0, 1.637, -0.535)], [0.079, 0.062, 0.03, 0.006], INK)
 	for x in [-0.135, 0.135]:
-		ball(root, Vector3(0.04, 0.065, 0.065), Vector3(x, 1.9, -0.31), Color("263c43"))
+		var side := signf(x)
+		detail.oval(Vector3(x * 0.91, 1.889, -0.295), Vector3(0.085, 0.104, 0.106), BONE)
+		detail.oval(Vector3(x * 1.15, 1.896, -0.305), Vector3(0.039, 0.063, 0.062), INK)
+		detail.oval(Vector3(side * 0.213, 1.11, 0.13), Vector3(0.21, 0.33, 0.69), Color("dc688e"))
+		detail.oval(Vector3(side * 0.301, 1.16, 0.109), Vector3(0.034, 0.064, 0.46),
+			Color("ffb0c1"), Vector3(-0.18, 0, 0))
+		for plume in 3:
+			detail.oval(Vector3(side * (0.24 - plume * 0.037), 1.08 - plume * 0.045, 0.31 + plume * 0.056),
+				Vector3(0.11, 0.095, 0.44), Color("ae526e"), Vector3(-0.13, 0, 0))
+	detail.attach(root, "FeatherPlatesAndAnkles")
+	Detail.ink_figure(root)
 	return root
 
 
 static func python() -> Node3D:
 	var root := Node3D.new()
 	root.name = "ToyPython"
-	for index in 2:
-		var ring := TorusMesh.new()
-		ring.inner_radius = 0.22 - index * 0.06
-		ring.outer_radius = 0.42 - index * 0.06
-		ring.rings = 12
-		ring.ring_segments = 8
-		_mesh(root, ring, Vector3(0, 0.13 + index * 0.16, 0), Color("76ac64"))
+	var detail := Detail.new()
+	var spine := PackedVector3Array()
+	var girth := PackedFloat32Array()
+	for i in 43:
+		var t := i / 42.0
+		var angle := lerpf(-0.08 * TAU, 1.76 * TAU, t)
+		var radius := lerpf(0.37, 0.20, t)
+		var at := Vector3(cos(angle) * radius, 0.066 + 0.309 * t, sin(angle) * radius)
+		var width := 0.094 * smoothstep(-0.014, 0.17, t) + 0.009
+		spine.append(at)
+		girth.append(width)
+		if i % 4 == 2 and t > 0.1:
+			detail.oval(at + Vector3.UP * (width * 0.91), Vector3(0.139, 0.034, 0.063),
+				Color("447b57"), Vector3(0, -angle, 0))
+	detail.tube(spine, girth, Color("76b164"))
 	ball(root, Vector3(0.4, 0.28, 0.48), Vector3(0, 0.39, -0.28), Color("89bb73"))
 	for x in [-0.13, 0.13]:
 		ball(root, Vector3(0.08, 0.1, 0.07), Vector3(x, 0.48, -0.42), Color("fff3d4"))
 		ball(root, Vector3(0.035, 0.055, 0.04), Vector3(x, 0.48, -0.455), Color("263c43"))
+	detail.oval(Vector3(0, 0.343, -0.418), Vector3(0.32, 0.12, 0.23), Color("cad494"))
+	detail.rod(Vector3(0, 0.347, -0.51), Vector3(0, 0.34, -0.59), 0.012, Color("d77579"))
+	for side: float in [-1.0, 1.0]:
+		detail.rod(Vector3(0, 0.34, -0.59), Vector3(side * 0.029, 0.35, -0.625),
+			0.009, Color("d77579"))
+	detail.attach(root, "CoilPrintAndForkedTongue")
+	Detail.ink_figure(root)
 	return root
 
 
@@ -269,10 +386,65 @@ static func chair(parent: Node3D, pos: Vector3) -> Node3D:
 	root.position = pos
 	box(root, Vector3(0.65, 0.1, 0.6), Vector3(0, 0.4, 0), Color("e6c095"))
 	box(root, Vector3(0.65, 0.65, 0.08), Vector3(0, 0.76, 0.27), Color("e6c095"))
+	var canvas := Detail.new()
+	for stripe in 3:
+		var x := (stripe - 1) * 0.205
+		canvas.box(Vector3(x, 0.455, 0), Vector3(0.092, 0.012, 0.59), Color("518d8d"))
+		for front: float in [-1, 1]:
+			canvas.box(Vector3(x, 0.76, 0.27 + front * 0.043),
+				Vector3(0.092, 0.64, 0.012), Color("518d8d"))
+	for side: float in [-1, 1]:
+		canvas.rod(Vector3(side * 0.35, 0.56, -0.22), Vector3(side * 0.35, 0.72, 0.20),
+			0.035, Color("bc9874"))
+	canvas.attach(root, "BeachChairCanvas")
 	for x in [-0.24, 0.24]:
 		for z in [-0.22, 0.22]:
 			cylinder(root, 0.035, 0.4, Vector3(x, 0.2, z), Color("727f77"))
 	return root
+
+
+## The party board's shade tent and the beach chairs share one striped fabric.
+static func lifeguard_hut(parent: Node3D, at: Vector3) -> void:
+	var hut := Detail.new()
+	var aqua := Color("459396")
+	var coral := Color("c66b51")
+	for side: float in [-1, 1]:
+		for back: float in [-1, 1]:
+			var foot := at + Vector3(side * 0.62, 0, back * 0.63)
+			hut.rod(foot, foot + Vector3.UP * 2.73, 0.068, BONE)
+	hut.box(at + Vector3.UP * 1.08, Vector3(1.85, 0.18, 1.94), BONE)
+	hut.box(at + Vector3.UP * 1.53, Vector3(1.49, 0.81, 1.36), aqua)
+	hut.box(at + Vector3(0, 2.15, -0.61), Vector3(1.4, 0.48, 0.11), aqua.darkened(0.2))
+	hut.box(at + Vector3.UP * 2.75, Vector3(2.12, 0.18, 1.95), coral, Vector3(-0.08, 0, 0))
+	var ring := at + Vector3(0, 1.65, 0.77)
+	for sector in 12:
+		var a := sector * TAU / 12
+		var b := a + TAU / 12
+		hut.rod(ring + Vector3(cos(a), sin(a), 0) * 0.34,
+			ring + Vector3(cos(b), sin(b), 0) * 0.34, 0.093, BONE if sector % 3 else coral)
+	for rung in 4:
+		hut.box(at + Vector3(0, 0.20 + rung * 0.23, 1.18 - rung * 0.09),
+			Vector3(0.69, 0.09, 0.17), BONE)
+	hut.attach(parent, "LagoonLookout")
+
+
+static func parasol(parent: Node3D, at: Vector3) -> void:
+	var shade := Detail.new()
+	shade.rod(at, at + Vector3.UP * 1.74, 0.038, Color("b48960"))
+	var top := at + Vector3.UP * 1.93
+	for segment in 10:
+		var a := Vector3.RIGHT.rotated(Vector3.UP, segment * TAU / 10)
+		var b := Vector3.RIGHT.rotated(Vector3.UP, (segment + 1) * TAU / 10)
+		var middle := (a + b).normalized()
+		var left := at + a * 1.12 + Vector3.UP * 1.58
+		var right := at + b * 1.12 + Vector3.UP * 1.58
+		var ridge := at + middle * 0.56 + Vector3.UP * 1.84
+		var cloth := Color("e9986b") if segment % 2 else Color("fff1c6")
+		shade.panel(top, left, ridge, Vector3.UP, cloth)
+		shade.panel(top, ridge, right, Vector3.UP, cloth)
+		shade.panel(left, right, ridge, Vector3.UP, cloth)
+		shade.panel(left, right, at + middle * 1.06 + Vector3.UP * 1.43, middle, cloth)
+	shade.attach(parent, "CitrusParasol")
 
 
 static func chicken() -> Node3D:
@@ -280,8 +452,21 @@ static func chicken() -> Node3D:
 	root.name = "ToyChicken"
 	ball(root, Vector3(0.45, 0.4, 0.55), Vector3(0, 0.3, 0), Color("fff3d4"))
 	ball(root, Vector3.ONE * 0.28, Vector3(0, 0.55, -0.2), Color("fff3d4"))
-	box(root, Vector3(0.12, 0.08, 0.17), Vector3(0, 0.53, -0.39), Color("ef9e50"))
-	box(root, Vector3(0.08, 0.13, 0.16), Vector3(0, 0.74, -0.2), Color("df6570"))
+	cylinder(root, 0.067, 0.16, Vector3(0, 0.54, -0.362), Color("ef9e50"), 0.009).rotation.x = -PI/2
+	var detail := Detail.new()
+	for lobe in 3:
+		detail.oval(Vector3(0, 0.681 + lobe * 0.016, -0.27 + lobe * 0.056),
+			Vector3(0.076, 0.146, 0.086), Color("df6570"))
+	for side: float in [-1.0, 1.0]:
+		detail.oval(Vector3(side * 0.088, 0.58, -0.298), Vector3.ONE * 0.05, INK)
+		detail.oval(Vector3(side * 0.20, 0.31, 0.035), Vector3(0.13, 0.23, 0.36), Color("e4bd86"))
+		detail.oval(Vector3(side * 0.254, 0.325, 0.072), Vector3(0.042, 0.063, 0.224),
+			BONE, Vector3(-0.23, 0, 0))
+		detail.oval(Vector3(side * 0.049, 0.39, 0.22), Vector3(0.075, 0.24, 0.14),
+			Color("d5b686"), Vector3(0.59, 0, 0))
+		detail.oval(Vector3(side * 0.093, 0.068, -0.01), Vector3(0.105, 0.12, 0.21), Color("ef9e50"))
+	detail.attach(root, "CombWingsAndFeet")
+	Detail.ink_figure(root)
 	return root
 
 
